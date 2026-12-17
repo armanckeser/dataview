@@ -67,10 +67,25 @@ export interface TextField<Row> extends FieldBase<Row> {
   get: (row: Row) => string | null;
 }
 
+/** How a number's slider moves: whole steps from 0 to `steps`, each standing for a value. */
+export interface Scale {
+  min: number;
+  max: number;
+  steps: number;
+  /** Bars in the histogram over the slider. */
+  bins: number;
+  /** The smallest difference someone can type. */
+  precision: number;
+  toValue: (step: number) => number;
+  toStep: (value: number) => number;
+}
+
 export interface NumberField<Row> extends FieldBase<Row> {
   kind: "number";
   get: (row: Row) => number | null;
   format?: (value: number) => string;
+  /** The slider's scale. Defaults to even steps between the lowest and highest value in the rows. */
+  scale?: (rows: readonly Row[]) => Scale;
 }
 
 export interface DateField<Row> extends FieldBase<Row> {
@@ -185,4 +200,46 @@ export function namer<Row>(field: Field<Row>, rows: readonly Row[] = []): (value
   const labels = new Map(options?.map((option) => [option.value, option.label]));
   if (none !== null) labels.set(none, field.none!.label);
   return (value) => labels.get(value) ?? value;
+}
+
+/** Even steps from the lowest value to the highest, whole numbers when every value is whole. */
+export function linearScale(values: readonly number[], steps = 100, bins = 20): Scale {
+  const min = values.length ? Math.min(0, ...values) : 0;
+  const max = values.length ? Math.max(min + 1, ...values) : 1;
+  const whole = values.every(Number.isInteger);
+  const span = max - min;
+  const count = whole ? Math.min(steps, span) : steps;
+  const toValue = (step: number) => {
+    const value = min + (span * step) / count;
+    return whole ? Math.round(value) : Number(value.toPrecision(6));
+  };
+  return { min, max, steps: count, bins: Math.min(bins, count + 1), precision: whole ? 1 : Number((span / count).toPrecision(1)), toValue, toStep: (value) => ((value - min) / span) * count };
+}
+
+/** Steps that multiply, for counts that run from 0 to hundreds of thousands, like stars. */
+export function countScale(values: readonly number[], perTenfold = 10, bins = 20): Scale {
+  const max = values.reduce((top, value) => Math.max(top, value), 1);
+  // Whole numbers only, each once: two steps on the same count would trap the arrow keys between them.
+  const stops = [0];
+  for (let step = 0; stops[stops.length - 1]! < max; step++) {
+    const stop = Math.min(max, Math.round(Number((10 ** (step / perTenfold)).toPrecision(2))));
+    if (stop > stops[stops.length - 1]!) stops.push(stop);
+  }
+  const steps = stops.length - 1;
+  return {
+    min: 0, max, steps, bins, precision: 1,
+    toStep: (value) => {
+      const above = stops.findIndex((stop) => stop > value);
+      return above < 0 ? steps : above - 1 + (value - stops[above - 1]!) / (stops[above]! - stops[above - 1]!);
+    },
+    toValue: (step) => {
+      const below = Math.min(steps - 1, Math.floor(step));
+      return Math.round(stops[below]! + (stops[below + 1]! - stops[below]!) * (step - below));
+    },
+  };
+}
+
+export function scaleOf<Row>(field: NumberField<Row>, rows: readonly Row[]): Scale {
+  if (field.scale) return field.scale(rows);
+  return linearScale(rows.flatMap((row) => field.get(row) ?? []));
 }

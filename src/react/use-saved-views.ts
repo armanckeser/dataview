@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type SavedView, type ViewState, type ViewStore, newViewId } from "../core/index.js";
 
 export interface SavedViews {
@@ -16,14 +16,19 @@ export interface SavedViews {
  * The views people saved, and the ones the app ships. Where they show is the app's call: tabs over a table,
  * pages in a nav, or a menu. Pick one with `find`, then pass its `state` as `useDataView`'s `base`.
  */
-export function useSavedViews({ store, builtIn = [] }: { store?: ViewStore; builtIn?: readonly SavedView[] }): SavedViews {
+const NONE: readonly SavedView[] = [];
+
+export function useSavedViews({ store, builtIn = NONE }: { store?: ViewStore; builtIn?: readonly SavedView[] }): SavedViews {
+  // The first store given is the one used, so a store written inline doesn't reload on every render.
+  const kept = useRef(store);
   const [saved, setSaved] = useState<SavedView[]>([]);
   const [ready, setReady] = useState(!store);
 
   useEffect(() => {
-    if (!store) return;
+    const own = kept.current;
+    if (!own) return;
     let live = true;
-    void Promise.resolve(store.load()).then((views) => {
+    void Promise.resolve(own.load()).then((views) => {
       if (!live) return;
       setSaved(views);
       setReady(true);
@@ -31,20 +36,22 @@ export function useSavedViews({ store, builtIn = [] }: { store?: ViewStore; buil
     return () => {
       live = false;
     };
-  }, [store]);
+  }, []);
 
-  const commit = useCallback(
-    (change: (views: SavedView[]) => SavedView[]) => {
-      setSaved((current) => {
-        const next = change(current);
-        void store?.save(next);
-        return next;
-      });
-    },
-    [store],
+  const commit = useCallback((change: (views: SavedView[]) => SavedView[]) => {
+    setSaved((current) => {
+      const next = change(current);
+      void kept.current?.save(next);
+      return next;
+    });
+  }, []);
+
+  const builtInKey = JSON.stringify(builtIn);
+  const views = useMemo(
+    () => [...builtIn.map((view) => ({ ...view, builtIn: true })), ...saved],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [builtInKey, saved],
   );
-
-  const views = useMemo(() => [...builtIn.map((view) => ({ ...view, builtIn: true })), ...saved], [builtIn, saved]);
 
   return {
     views,

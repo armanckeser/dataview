@@ -37,6 +37,8 @@ export interface DataViewOptions<Row> {
 
 export interface DataView<Row> {
   view: View<Row>;
+  /** The rows given, before the view. */
+  rows: readonly Row[];
   state: ViewState;
   base: ViewState;
   result: Result<Row>;
@@ -99,6 +101,7 @@ export function useDataView<Row>(view: View<Row>, options: DataViewOptions<Row>)
   return useMemo<DataView<Row>>(
     () => ({
       view,
+      rows,
       state,
       base,
       result,

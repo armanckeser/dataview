@@ -13,6 +13,10 @@
     "./react": {
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
     }
   },
   "files": [
@@ -26,10 +30,18 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "react": ">=19"
+    "react": ">=19",
+    "@ui-sdk/react": ">=0.1.0-beta.25",
+    "lucide-react": ">=0.400.0"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "@ui-sdk/react": {
+      "optional": true
+    },
+    "lucide-react": {
       "optional": true
     }
   },
@@ -38,7 +50,10 @@
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.3.0",
+    "@ui-sdk/core": "^0.1.0-beta.25",
+    "@ui-sdk/react": "^0.1.0-beta.25",
     "happy-dom": "^20.0.0",
+    "lucide-react": "^1.93.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "typescript": "~5.9.3",
