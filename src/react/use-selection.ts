@@ -36,16 +36,23 @@ export function useSelection(order: readonly string[]): RowSelection {
     setStarted(false);
   }, []);
 
+  // Stable, so a row drawn with React.memo redraws only when its own tick changes.
+  const start = useCallback(() => setStarted(true), []);
+  const toggle = useCallback((id: string, on?: boolean) => setRaw((current) => steps.toggle(current, id, on)), []);
+  const extendTo = useCallback((id: string) => setRaw((current) => steps.extend(current, order, id)), [order]);
+  const paint = useCallback((before: Selection, from: string, to: string) => setRaw(steps.paint(before, order, from, to)), [order]);
+  const selectAll = useCallback(() => setRaw(steps.selectAll(order)), [order]);
+
   return {
     ids,
     count: ids.length,
     isSelected: (id) => raw.ids.has(id),
     selecting: started || ids.length > 0,
-    start: () => setStarted(true),
-    toggle: (id, on) => setRaw((current) => steps.toggle(current, id, on)),
-    extendTo: (id) => setRaw((current) => steps.extend(current, order, id)),
-    paint: (before, from, to) => setRaw(steps.paint(before, order, from, to)),
-    selectAll: () => setRaw(steps.selectAll(order)),
+    start,
+    toggle,
+    extendTo,
+    paint,
+    selectAll,
     clear,
     allSelected: order.length > 0 && ids.length === new Set(order).size,
     raw,

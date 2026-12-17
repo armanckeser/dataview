@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type SavedView, defineView, localViewStore, mergeAddress } from "../src/core";
@@ -226,5 +226,22 @@ describe("a card page with views as pages", () => {
     render(<CardsPage page="go" onOpen={onOpen} />);
     fireEvent.click(screen.getByLabelText("Buy alpha"));
     expect(onOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe("redrawing", () => {
+  it("keeps the view's actions and the selection's ticks the same across renders, so memoized rows stay still", () => {
+    const view = defineView<{ id: string }>({ fields: (f) => [f.text({ id: "id", label: "Id", get: (row) => row.id })] });
+    const rows = [{ id: "a" }];
+    const order = ["a"];
+    const { result, rerender } = renderHook(() => ({
+      dv: useDataView(view, { rows, params: {}, onParamsChange: () => {} }),
+      picked: useSelection(order),
+    }));
+    const first = result.current;
+    rerender();
+    expect(result.current.dv.set).toBe(first.dv.set);
+    expect(result.current.dv.columns).toBe(first.dv.columns);
+    expect(result.current.picked.toggle).toBe(first.picked.toggle);
   });
 });

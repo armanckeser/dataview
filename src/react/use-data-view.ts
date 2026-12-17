@@ -85,15 +85,18 @@ export function useDataView<Row>(view: View<Row>, options: DataViewOptions<Row>)
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  // Read through a ref, so an inline onParamsChange doesn't make every control and row draw again.
+  const changeRef = useRef(onParamsChange);
+  changeRef.current = onParamsChange;
 
   const set = useCallback<DataView<Row>["set"]>(
     (next) => {
       const resolved = typeof next === "function" ? next(stateRef.current) : next;
       stateRef.current = resolved;
-      if (inAddress) onParamsChange?.(writeAddress(view, resolved, base));
+      if (inAddress) changeRef.current?.(writeAddress(view, resolved, base));
       else setLocal({ base, state: resolved });
     },
-    [inAddress, onParamsChange, view, base],
+    [inAddress, view, base],
   );
 
   const result = useMemo(() => deriveRows(view, rows, state), [view, rows, state]);

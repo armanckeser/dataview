@@ -1,10 +1,13 @@
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Filter as FilterIcon, SlidersHorizontal } from "lucide-react";
 import { type Field, describeFilter, firstDirection, isActive, sortWords } from "../core/index.js";
 import { useDataViewContext } from "../react/index.js";
 import { BackTo, CheckRow, Checkbox, Choice, FOCUS, type Noun, Panel, cx } from "./controls.js";
-import { PickFilter } from "./pick-filter.js";
-import { RangeFilter } from "./range-filter.js";
+
+// The slider, calendar and selects weigh more than the rest of a table, so they load when a menu first opens.
+// lazy() drops the Row type, so each keeps the type of what it loads.
+const RangeFilter = lazy(() => import("./range-filter.js").then((parts) => ({ default: parts.RangeFilter }))) as unknown as typeof import("./range-filter.js").RangeFilter;
+const PickFilter = lazy(() => import("./pick-filter.js").then((parts) => ({ default: parts.PickFilter }))) as unknown as typeof import("./pick-filter.js").PickFilter;
 
 const NO_GROUP = "none";
 
@@ -30,8 +33,10 @@ export function FieldMenu<Row>({ field, noun, menuFor }: { field: Field<Row>; no
           onChange={(dir) => dv.sortBy(field.id, dir)}
         />
       )}
-      {filters && field.kind === "number" && <RangeFilter field={field} noun={noun} />}
-      {filters && (field.kind === "option" || field.kind === "date") && <PickFilter field={field} />}
+      <Suspense fallback={<div className="h-40" />}>
+        {filters && field.kind === "number" && <RangeFilter field={field} noun={noun} />}
+        {filters && (field.kind === "option" || field.kind === "date") && <PickFilter field={field} />}
+      </Suspense>
       {field.group && (
         <div className="border-t pt-2">
           <CheckRow checked={dv.state.group === field.id} onChange={(checked) => dv.groupBy(checked ? field.id : null)}>
