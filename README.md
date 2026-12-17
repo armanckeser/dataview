@@ -106,7 +106,6 @@ const rows = useRows({ ids: groups.ids, selection, onOpen, label: "Starred repos
 
 ## Not built yet
 
-- The UI parts on `@ui-sdk/react`: header menus with Is / Is not / Is empty, a range slider with a histogram, date presets, chips, the phone's filter sheet, view tabs and the selection bar. Stard's `repo-table` already has most of these, so they move here next.
 - Focus inside a row's cells, which a spreadsheet-like table would need. UI SDK's `createGridFocus` does this, and would replace the row focus in `useRows` when needed.
 - Typing to jump to a row.
 
