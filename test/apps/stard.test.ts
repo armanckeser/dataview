@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ViewState, defineView, deriveRows, facets, readAddress, writeAddress } from "../../src/core";
+import { type ViewState, defineView, deriveRows, facets, readAddress, selection, writeAddress } from "../../src/core";
 
 // Stard's stars table on the package: the fields from src/components/repo-table/fields.ts, and the links people already have.
 
@@ -126,5 +126,18 @@ describe("Stard's older links", () => {
       fields: (f) => [f.date({ id: "pushed_at", label: "Last push", get: (repo) => repo.pushed_at, presets: [{ id: "dormant", label: "Over 2 years ago", test: (moment, now) => moment === null || now - moment > 730 * 86_400_000 }] })],
     });
     expect(ids(deriveRows(never, repos, readAddress(never, { pushed_at: "+dormant" })).rows)).toEqual(repos.map((one) => one.id));
+  });
+});
+
+describe("Stard's ticks", () => {
+  it("paints by id, so a drag over the rows drawn ticks the rows a group preview hides between them", () => {
+    const order = ["a1", "a2", "a3", "b1"];
+    const painted = selection.paint(selection.NO_SELECTION, order, "a2", "b1");
+    expect([...painted.ids]).toEqual(["a2", "a3", "b1"]);
+  });
+
+  it("counts a repo shown in two list groups once", () => {
+    const ticked = selection.toggle(selection.NO_SELECTION, "r2", true);
+    expect(selection.inView(ticked, ["r2", "r1", "r2"])).toEqual(["r2"]);
   });
 });

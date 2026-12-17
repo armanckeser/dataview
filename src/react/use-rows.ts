@@ -91,7 +91,7 @@ export function useRows(options: RowsOptions): Rows {
   const refs = useRef(new Map<number, (element: HTMLElement | null) => void>());
   const press = useRef(createPress());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const drag = useRef<{ anchor: number; before: Selection; last: number } | null>(null);
+  const drag = useRef<{ anchor: string; before: Selection; last: number } | null>(null);
   const releaseVeto = useRef<(() => void) | null>(null);
   const live = useRef({ ids, selection, onOpen, scrollToIndex });
   live.current = { ids, selection, onOpen, scrollToIndex };
@@ -222,8 +222,8 @@ export function useRows(options: RowsOptions): Rows {
       navigator.vibrate?.(30);
       picked.start();
       const before = steps.toggle(picked.raw, id, true);
-      picked.paint(before, index, index);
-      drag.current = { anchor: index, before, last: index };
+      picked.paint(before, id, id);
+      drag.current = { anchor: id, before, last: index };
       setPainting(true);
       // The browser reads touch-action when the finger lands, so stop the page scrolling under the drag by hand.
       const veto = (touch: TouchEvent) => touch.preventDefault();
@@ -244,7 +244,8 @@ export function useRows(options: RowsOptions): Rows {
     const under = indexOf(document.elementFromPoint(event.clientX, event.clientY));
     if (under === null || under === painted.last) return;
     painted.last = under;
-    live.current.selection?.paint(painted.before, painted.anchor, under);
+    const to = live.current.ids[under];
+    if (to !== undefined) live.current.selection?.paint(painted.before, painted.anchor, to);
   };
 
   const onPointerUp: React.PointerEventHandler = () => {

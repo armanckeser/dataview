@@ -11,8 +11,11 @@ export interface RowSelection {
   start: () => void;
   toggle: (id: string, on?: boolean) => void;
   extendTo: (id: string) => void;
-  /** Paints positions `from` to `to` over the selection held when the drag began. */
-  paint: (before: Selection, from: number, to: number) => void;
+  /**
+   * Paints the rows from one id to another over the selection held when the drag began.
+   * By id, so the rows drawn can be fewer than `order`, like groups showing their first few.
+   */
+  paint: (before: Selection, from: string, to: string) => void;
   selectAll: () => void;
   clear: () => void;
   allSelected: boolean;
@@ -44,7 +47,7 @@ export function useSelection(order: readonly string[]): RowSelection {
     paint: (before, from, to) => setRaw(steps.paint(before, order, from, to)),
     selectAll: () => setRaw(steps.selectAll(order)),
     clear,
-    allSelected: order.length > 0 && ids.length === order.length,
+    allSelected: order.length > 0 && ids.length === new Set(order).size,
     raw,
   };
 }
