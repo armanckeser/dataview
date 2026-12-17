@@ -24,9 +24,9 @@ The UI parts use Tailwind classes and shadcn's color names. Tailwind skips `node
 |---|---|---|
 | `dataview` (core) | Fields, view state, filtering, sorting, groups, menu counts, the address format, saved views, selection steps, filters in words | nothing; also runs on a server |
 | `dataview/react` | Hooks: `useDataView`, `useSavedViews`, `useSelection`, `useGroups`, `useRows`, and a provider for controls placed anywhere | React |
-| UI parts (next) | Header menus, filter chips, the phone's filter sheet, view tabs, the selection bar, on `@ui-sdk/react` | UI SDK |
+| `dataview/ui` | `ColumnHeading`, `FieldMenu`, `ViewMenu`, `SearchField`, `FilterChips`, `GroupHeading`, `SelectionBar`, `NoRows`, `ViewTabs`: header menus, chips, the phone's filter sheet and view tabs. The slider and calendar load when a menu first opens | UI SDK, lucide-react, Tailwind |
 
-Each layer is optional above the one before it. The wishlist uses the core and hooks with its own cards; Stard would use all three.
+Each layer is optional above the one before. The wishlist uses the core and hooks with its own cards; Stard uses all three.
 
 ## Describe the rows once
 
