@@ -4,7 +4,7 @@ Filter, sort, group, search and save views of a list of rows in React, with keyb
 
 ![Stard's stars table on dataview: grouped by health, three rows ticked from the keyboard, the selection bar at the bottom](docs/stard-table.png)
 
-[Live demo](https://stard.armanckeser.com) • [Demo source](https://github.com/armanckeser/stard/tree/main/src/components/repo-table) • [Releases](https://github.com/armanckeser/dataview/releases)
+[Live demo](https://stard.armanckeser.com/organize) • [Demo source](https://github.com/armanckeser/stard/tree/main/src/components/repo-table) • [Releases](https://github.com/armanckeser/dataview/releases)
 
 ## Overview
 
@@ -43,7 +43,7 @@ dataview comes in three layers. Use the core alone, add the React hooks, or add 
 
 **Stars table.** Every starred repo, grouped by health, filtered by language, ticked from the keyboard or by holding a row on a phone.
 
-[Live demo](https://stard.armanckeser.com) • [Source](https://github.com/armanckeser/stard/tree/main/src/components/repo-table)
+[Live demo](https://stard.armanckeser.com/organize) • [Source](https://github.com/armanckeser/stard/tree/main/src/components/repo-table)
 
 Each test in [`test/apps`](test/apps) rebuilds one app's table on dataview (Stard's stars, Kumbara's expenses, a wishlist's cards) and checks that the links each app writes today still open the same rows.
 
