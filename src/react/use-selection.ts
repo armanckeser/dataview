@@ -30,6 +30,8 @@ export function useSelection(order: readonly string[]): RowSelection {
   const [raw, setRaw] = useState<Selection>(steps.NO_SELECTION);
   const [started, setStarted] = useState(false);
   const ids = useMemo(() => steps.inView(raw, order), [raw, order]);
+  // Select turns selecting on before anything is ticked; once ticks carry it, unticking the last one ends it.
+  if (started && ids.length > 0) setStarted(false);
 
   const clear = useCallback(() => {
     setRaw(steps.NO_SELECTION);

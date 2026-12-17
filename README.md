@@ -4,6 +4,20 @@ Filter, sort, group, search and save views of a list of rows, with keyboard and 
 
 Built from the three tables that grew separately in Stard, Kumbara and the wishlist. The tests in `test/apps/` rewrite each app's real setup on this package and check that the links each app writes today still open the same rows.
 
+## Install
+
+Not on npm yet. Each GitHub release carries a built tarball:
+
+```
+npm install https://github.com/armanckeser/dataview/releases/download/v0.0.2/armanckeser-dataview-0.0.2.tgz
+```
+
+The UI parts use Tailwind classes and shadcn's color names. Tailwind skips `node_modules`, so add the package to the app's sources:
+
+```css
+@source "../node_modules/@armanckeser/dataview/dist";
+```
+
 ## Three layers
 
 | Layer | What it holds | Depends on |

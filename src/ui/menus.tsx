@@ -9,6 +9,12 @@ import { BackTo, CheckRow, Checkbox, Choice, FOCUS, type Noun, Panel, cx } from 
 const RangeFilter = lazy(() => import("./range-filter.js").then((parts) => ({ default: parts.RangeFilter }))) as unknown as typeof import("./range-filter.js").RangeFilter;
 const PickFilter = lazy(() => import("./pick-filter.js").then((parts) => ({ default: parts.PickFilter }))) as unknown as typeof import("./pick-filter.js").PickFilter;
 
+/** Starts loading the filter editors, so the first menu opens filled. Call it once the table is on screen. */
+export function preloadFilters() {
+  void import("./range-filter.js");
+  void import("./pick-filter.js");
+}
+
 const NO_GROUP = "none";
 
 /** Lets an app show its own panel for a field, like Stard's "No health scores yet". Return undefined for the usual one. */

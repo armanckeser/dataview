@@ -90,6 +90,8 @@ export function useRows(options: RowsOptions): Rows {
   const pendingFocus = useRef<number | null>(null);
   const refs = useRef(new Map<number, (element: HTMLElement | null) => void>());
   const press = useRef(createPress());
+  // Some browsers send a click as a plain mouse event, so the kind of pointer comes from the press before it.
+  const lastPointer = useRef("mouse");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drag = useRef<{ anchor: string; before: Selection; last: number } | null>(null);
   const releaseVeto = useRef<(() => void) | null>(null);
@@ -209,6 +211,7 @@ export function useRows(options: RowsOptions): Rows {
   };
 
   const onPointerDown: React.PointerEventHandler = (event) => {
+    lastPointer.current = event.pointerType;
     const index = indexOf(event.target);
     const row = (event.target as Element).closest("[data-row-index]");
     if (event.pointerType === "mouse" || index === null || !live.current.selection || ownPress(event.target, row)) return;
@@ -273,11 +276,15 @@ export function useRows(options: RowsOptions): Rows {
     const index = indexOf(event.target);
     const row = (event.target as Element).closest("[data-row-index]");
     if (index === null || ownPress(event.target, row)) return;
+    // Dragging over text to copy it ends in a click; that isn't a press on the row.
+    const text = window.getSelection?.();
+    if (text && !text.isCollapsed && row?.contains(text.anchorNode)) return;
     const { ids: order, selection: picked, onOpen: open } = live.current;
     const id = order[index];
     if (id === undefined) return;
     setActive(index);
-    const touch = (event.nativeEvent as PointerEvent).pointerType === "touch" || (event.nativeEvent as PointerEvent).pointerType === "pen";
+    const pointer = (event.nativeEvent as PointerEvent).pointerType || lastPointer.current;
+    const touch = pointer === "touch" || pointer === "pen";
     if (picked && event.shiftKey) picked.extendTo(id);
     else if (picked && (event.metaKey || event.ctrlKey)) picked.toggle(id);
     else if (picked && touch && picked.selecting) picked.toggle(id);

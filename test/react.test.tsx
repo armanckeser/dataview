@@ -203,10 +203,34 @@ describe("a card page with views as pages", () => {
     fireEvent.pointerMove(row(0), { ...touch, clientY: 60 });
     expect(row(1).getAttribute("aria-selected")).toBe("true");
     fireEvent.pointerUp(row(0), touch);
-    fireEvent.click(row(0), { pointerType: "touch" });
+    // A tap whose click carries no pointer type, as Safari sends it, still ticks.
+    fireEvent.pointerDown(row(0), touch);
+    fireEvent.pointerUp(row(0), touch);
+    fireEvent.click(row(0));
     expect(onOpen).not.toHaveBeenCalled();
-    expect(row(0).getAttribute("aria-selected")).toBe("true");
+    expect(row(0).getAttribute("aria-selected")).toBe("false");
+    fireEvent.pointerDown(row(1), { pointerType: "mouse" });
     fireEvent.click(row(1));
+    expect(onOpen).toHaveBeenCalledWith("c", 1);
+    vi.useRealTimers();
+  });
+
+  it("stops selecting when the last tick is undone, so the next tap opens", () => {
+    vi.useFakeTimers();
+    const onOpen = vi.fn();
+    render(<CardsPage page="go" onOpen={onOpen} />);
+    const touch = { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 };
+    fireEvent.pointerDown(row(0), touch);
+    act(() => void vi.advanceTimersByTime(500));
+    fireEvent.pointerUp(row(0), touch);
+    fireEvent.click(row(0), { pointerType: "touch" });
+    fireEvent.pointerDown(row(0), touch);
+    fireEvent.pointerUp(row(0), touch);
+    fireEvent.click(row(0), { pointerType: "touch" });
+    expect(row(0).getAttribute("aria-selected")).toBe("false");
+    fireEvent.pointerDown(row(1), touch);
+    fireEvent.pointerUp(row(1), touch);
+    fireEvent.click(row(1), { pointerType: "touch" });
     expect(onOpen).toHaveBeenCalledWith("c", 1);
     vi.useRealTimers();
   });

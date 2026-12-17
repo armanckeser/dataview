@@ -142,15 +142,17 @@ export function SelectionBar({ selection, total, label, className, children }: {
 /** Nothing to show: no rows at all, or none that match, with the way back. `children` replaces the way back. */
 export function NoRows({ noun, empty, children }: { noun: Noun; empty?: ReactNode; children?: ReactNode }) {
   const dv = useDataViewContext();
+  // Only what hides rows goes: the sort and grouping someone chose stay.
+  const filtered = JSON.stringify(dv.state.filters) !== JSON.stringify(dv.base.filters);
   const button = "inline-flex h-8 items-center rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted";
   return (
     <div className="space-y-3 rounded-lg border py-12 text-center text-sm text-muted-foreground">
       {dv.result.total === 0 ? (empty ?? <p>No {noun.many} here yet.</p>) : children ?? (
         <>
           <p>No {noun.many} match.</p>
-          {dv.modified || dv.state.search ? (
-            <button type="button" className={cx(button, FOCUS)} onClick={dv.modified ? dv.reset : () => dv.setSearch("")}>
-              {dv.modified ? "Reset the view" : "Clear search"}
+          {filtered || dv.state.search ? (
+            <button type="button" className={cx(button, FOCUS)} onClick={dv.clearFilters}>
+              {filtered && dv.state.search ? "Clear search and filters" : filtered ? "Clear filters" : "Clear search"}
             </button>
           ) : null}
         </>
