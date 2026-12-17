@@ -1,5 +1,5 @@
-import { type Field, paramOf } from "./fields";
-import { type Direction, type Filter, type Sort, type View, type ViewState, isActive } from "./view";
+import { type Field, paramOf } from "./fields.js";
+import { type Direction, type Filter, type Sort, type View, type ViewState, isActive } from "./view.js";
 
 // How a view is written in the page's address. Only what differs from the starting view is written, so a page's
 // own address stays short and a link always opens what the sender saw.

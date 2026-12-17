@@ -9,8 +9,8 @@ import {
   pickValues,
   searchable,
   valuesOf,
-} from "./fields";
-import { type Filter, type Sort, type View, type ViewState, isActive } from "./view";
+} from "./fields.js";
+import { type Filter, type Sort, type View, type ViewState, isActive } from "./view.js";
 
 // What the rows become under a view: the ones that pass, sorted, and grouped.
 

@@ -1,5 +1,5 @@
-import { DEFAULT_DATE_PRESETS, type Field, namer } from "./fields";
-import { type Filter, type View, type ViewState, isActive } from "./view";
+import { DEFAULT_DATE_PRESETS, type Field, namer } from "./fields.js";
+import { type Filter, type View, type ViewState, isActive } from "./view.js";
 
 // Filters in words, for chips and for what a screen reader hears: "Language is Go or Rust".
 

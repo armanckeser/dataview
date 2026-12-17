@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import type { Group, Result } from "../core";
+import type { Group, Result } from "../core/index.js";
 
 // Groups as one flat list of headings and rows: what a virtualizer or a plain map draws, and what the keyboard walks.
 

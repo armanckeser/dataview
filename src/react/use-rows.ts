@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
-import { selection as steps, type Selection } from "../core";
-import { createPress } from "../core/press";
-import type { RowSelection } from "./use-selection";
+import { selection as steps, type Selection } from "../core/index.js";
+import { createPress } from "../core/press.js";
+import type { RowSelection } from "./use-selection.js";
 
 // Keyboard and touch for a list of rows, drawn however the app likes: table rows, list items or cards.
 //

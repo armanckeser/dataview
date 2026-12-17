@@ -1,4 +1,4 @@
-import { type Field, type FieldBuilders, fieldsFor } from "./fields";
+import { type Field, type FieldBuilders, fieldsFor } from "./fields.js";
 
 // A view is one way of looking at the rows: which pass, in what order, in which groups, which columns show.
 // The state is plain data, so it fits in an address, a saved view or a server.

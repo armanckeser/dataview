@@ -6,13 +6,22 @@
   "license": "MIT",
   "sideEffects": false,
   "exports": {
-    ".": "./src/core/index.ts",
-    "./react": "./src/react/index.ts"
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    }
   },
   "files": [
+    "dist",
     "src"
   ],
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
@@ -34,5 +43,9 @@
     "react-dom": "^19.2.0",
     "typescript": "~5.9.3",
     "vitest": "^4.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/armanckeser/dataview.git"
   }
 }

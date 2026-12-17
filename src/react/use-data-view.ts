@@ -20,7 +20,7 @@ import {
   summarize,
   withFilter,
   writeAddress,
-} from "../core";
+} from "../core/index.js";
 
 export interface DataViewOptions<Row> {
   rows: readonly Row[];

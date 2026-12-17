@@ -1,5 +1,5 @@
-import type { View, ViewState } from "./view";
-import { writeAddress } from "./address";
+import type { View, ViewState } from "./view.js";
+import { writeAddress } from "./address.js";
 
 // Saved views: a named state someone can come back to. An app decides where they show (tabs over the table,
 // pages in its nav, or nowhere) and where they're kept (this device, its server).

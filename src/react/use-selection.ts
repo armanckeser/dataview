@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { type Selection, selection as steps } from "../core";
+import { type Selection, selection as steps } from "../core/index.js";
 
 export interface RowSelection {
   /** Ticked ids among the rows in view, in their order: what a bulk action acts on. */

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { type SavedView, type ViewState, type ViewStore, newViewId } from "../core";
+import { type SavedView, type ViewState, type ViewStore, newViewId } from "../core/index.js";
 
 export interface SavedViews {
   /** The app's own views first, then the ones people saved. */
