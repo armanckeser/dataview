@@ -39,8 +39,8 @@ export interface Grouping<Row> {
 export interface DatePreset {
   id: string;
   label: string;
-  /** Whether a moment, in milliseconds, falls in the preset. */
-  test: (moment: number, now: number) => boolean;
+  /** Whether a moment, in milliseconds, falls in the preset. A row with no date passes null, which a preset like "Over 2 years ago" may count. */
+  test: (moment: number | null, now: number) => boolean;
 }
 
 interface FieldBase<Row> {
@@ -136,9 +136,9 @@ export function fieldsFor<Row>(): FieldBuilders<Row> {
 const DAY_MS = 86_400_000;
 
 export const DEFAULT_DATE_PRESETS: readonly DatePreset[] = [
-  { id: "week", label: "Past week", test: (moment, now) => now - moment < 7 * DAY_MS },
-  { id: "month", label: "Past month", test: (moment, now) => now - moment < 30 * DAY_MS },
-  { id: "year", label: "Past year", test: (moment, now) => now - moment < 365 * DAY_MS },
+  { id: "week", label: "Past week", test: (moment, now) => moment !== null && now - moment < 7 * DAY_MS },
+  { id: "month", label: "Past month", test: (moment, now) => moment !== null && now - moment < 30 * DAY_MS },
+  { id: "year", label: "Past year", test: (moment, now) => moment !== null && now - moment < 365 * DAY_MS },
 ];
 
 export const paramOf = (field: Field<never>): string => field.param ?? field.id;

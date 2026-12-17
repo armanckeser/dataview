@@ -36,7 +36,8 @@ function first(params: Params, names: readonly string[]): string | undefined {
   return undefined;
 }
 
-const namesOf = (field: Field<never>, suffix = "") => [paramOf(field), ...(field.aliases ?? [])].map((name) => name + suffix);
+/** The names a field reads from: its own, then its id and its older names, so links from before a rename still open. */
+const namesOf = (field: Field<never>, suffix = "") => [...new Set([paramOf(field), field.id, ...(field.aliases ?? [])])].map((name) => name + suffix);
 
 /** 20261201 or 2026-12-01 as 2026-12-01; anything else is left out. */
 function day(raw: string): string | undefined {
@@ -68,7 +69,7 @@ function readDayTokens(raw: string): Filter | null {
   let min: string | undefined;
   let max: string | undefined;
   for (const token of tokens) {
-    const [side, value] = token.split(":");
+    const [side, value] = token.replace(/^\+/, "").split(":");
     const parsed = value ? day(value) : undefined;
     if (!parsed) continue;
     if (side === "on") min = max = parsed;
@@ -120,7 +121,7 @@ function readSort<Row>(view: View<Row>, raw: string | undefined): Sort | undefin
   const alias = view.config.sortAliases?.[raw];
   if (alias) return alias;
   for (const field of view.fields) {
-    for (const dir of ["asc", "desc"] as const) if (raw === `${paramOf(field)}-${SUFFIX[field.kind][dir]}`) return { field: field.id, dir };
+    for (const dir of ["asc", "desc"] as const) if (namesOf(field).some((name) => raw === `${name}-${SUFFIX[field.kind][dir]}`)) return { field: field.id, dir };
   }
   return undefined;
 }

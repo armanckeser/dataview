@@ -53,7 +53,7 @@ function matches<Row>(field: Field<Row>, filter: Filter, row: Row, now: number):
   if (field.kind === "date") {
     const moment = momentOf(field.get(row));
     const presets = field.presets ?? DEFAULT_DATE_PRESETS;
-    const hit = moment !== null && filter.values.some((id) => presets.find((preset) => preset.id === id)?.test(moment, now));
+    const hit = filter.values.some((id) => presets.find((preset) => preset.id === id)?.test(moment, now) ?? false);
     return hit === (filter.op === "is");
   }
   const hit = pickValues(field, row).some((value) => filter.values.includes(value));

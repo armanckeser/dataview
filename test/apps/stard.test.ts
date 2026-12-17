@@ -113,3 +113,18 @@ describe("Stard's stars table", () => {
     expect(writeAddress(view, base, base)).toEqual({});
   });
 });
+
+describe("Stard's older links", () => {
+  it("reads a field by its id and its old date tokens with a plus", () => {
+    const state = readAddress(view, { sort: "health_score-low", starred: "+after:2026-11-01,+before:2026-12-05" });
+    expect(state.sort).toEqual({ field: "health_score", dir: "asc" });
+    expect(state.filters.starred_at).toEqual({ op: "range", min: "2026-11-02", max: "2026-12-04" });
+  });
+
+  it("lets a date preset count rows with no date, like a repo never pushed", () => {
+    const never = defineView<Repo>({
+      fields: (f) => [f.date({ id: "pushed_at", label: "Last push", get: (repo) => repo.pushed_at, presets: [{ id: "dormant", label: "Over 2 years ago", test: (moment, now) => moment === null || now - moment > 730 * 86_400_000 }] })],
+    });
+    expect(ids(deriveRows(never, repos, readAddress(never, { pushed_at: "+dormant" })).rows)).toEqual(repos.map((one) => one.id));
+  });
+});
