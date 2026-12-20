@@ -1,18 +1,34 @@
-import { lazy, type ReactNode, Suspense, useState } from "react";
+import { type ReactNode, Suspense, use, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Filter as FilterIcon, SlidersHorizontal } from "lucide-react";
 import { type Field, describeFilter, firstDirection, isActive, sortWords } from "../core/index.js";
 import { useDataViewContext } from "../react/index.js";
 import { BackTo, CheckRow, Checkbox, Choice, FOCUS, type Noun, Panel, cx } from "./controls.js";
 
 // The slider, calendar and selects weigh more than the rest of a table, so they load when a menu first opens.
-// lazy() drops the Row type, so each keeps the type of what it loads.
-const RangeFilter = lazy(() => import("./range-filter.js").then((parts) => ({ default: parts.RangeFilter }))) as unknown as typeof import("./range-filter.js").RangeFilter;
-const PickFilter = lazy(() => import("./pick-filter.js").then((parts) => ({ default: parts.PickFilter }))) as unknown as typeof import("./pick-filter.js").PickFilter;
+// Not React.lazy: its first render suspends even once the code is here, and React holds a fallback on screen
+// for 300 ms, so a preloaded menu would still open empty. Loaded parts render at once.
+type Editors = { RangeFilter: typeof import("./range-filter.js").RangeFilter; PickFilter: typeof import("./pick-filter.js").PickFilter };
+let editors: Editors | undefined;
+let loading: Promise<Editors> | undefined;
+const loadEditors = () =>
+  (loading ??= Promise.all([import("./range-filter.js"), import("./pick-filter.js")]).then(
+    ([range, pick]) => (editors = { RangeFilter: range.RangeFilter, PickFilter: pick.PickFilter }),
+    (error: unknown) => {
+      loading = undefined; // A failed download, like a dropped connection, tries again on the next open.
+      throw error;
+    },
+  ));
 
 /** Starts loading the filter editors, so the first menu opens filled. Call it once the table is on screen. */
 export function preloadFilters() {
-  void import("./range-filter.js");
-  void import("./pick-filter.js");
+  void loadEditors().catch(() => {});
+}
+
+function FilterEditor<Row>({ field, noun }: { field: Field<Row>; noun: Noun }) {
+  const { RangeFilter, PickFilter } = editors ?? use(loadEditors());
+  if (field.kind === "number") return <RangeFilter field={field} noun={noun} />;
+  if (field.kind === "option" || field.kind === "date") return <PickFilter field={field} />;
+  return null;
 }
 
 const NO_GROUP = "none";
@@ -40,8 +56,7 @@ export function FieldMenu<Row>({ field, noun, menuFor }: { field: Field<Row>; no
         />
       )}
       <Suspense fallback={<div className="h-40" />}>
-        {filters && field.kind === "number" && <RangeFilter field={field} noun={noun} />}
-        {filters && (field.kind === "option" || field.kind === "date") && <PickFilter field={field} />}
+        {filters && field.kind !== "text" && <FilterEditor field={field} noun={noun} />}
       </Suspense>
       {field.group && (
         <div className="border-t pt-2">
