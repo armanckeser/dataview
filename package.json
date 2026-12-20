@@ -1,6 +1,6 @@
 {
   "name": "@armanckeser/dataview",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Filter, sort, group, search and save views of a list of rows, with keyboard and touch selection. Bring your own table, list or grid.",
   "type": "module",
   "license": "MIT",

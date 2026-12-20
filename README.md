@@ -54,7 +54,7 @@ Each test in [`test/apps`](test/apps) rebuilds one app's table on dataview (Star
 Not on npm yet. Each release carries a built tarball:
 
 ```
-npm install https://github.com/armanckeser/dataview/releases/download/v0.0.2/armanckeser-dataview-0.0.2.tgz
+npm install https://github.com/armanckeser/dataview/releases/download/v0.0.3/armanckeser-dataview-0.0.3.tgz
 ```
 
 The hooks need React 19. The UI parts also need `@ui-sdk/react`, `lucide-react` and Tailwind 4 with shadcn's color names. Tailwind skips `node_modules`, so add the package to the app's sources:
