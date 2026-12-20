@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineView, localViewStore } from "../src/core";
+import { dayOf, defineView, localViewStore } from "../src/core";
 import { DataViewProvider, useDataView, useSavedViews } from "../src/react";
 import { ColumnHeading, FilterChips, NoRows, SearchField, ViewMenu, ViewTabs, ariaSort } from "../src/ui";
 
@@ -150,6 +150,36 @@ describe("the UI parts", () => {
     await act(async () => void fireEvent.click(year));
     expect(shown().length).toBeGreaterThan(0);
     expect(screen.getByText(/Starred is past year/)).toBeTruthy();
+  });
+
+  it("picks a month from years and months, opening the only decade and year at once, and names it in the chip", async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Starred options" }));
+    fireEvent.click(await screen.findByRole("button", { name: "In…" }));
+    expect(screen.getByRole("button", { name: /^2026$/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^November/ }));
+    expect(shown()).toEqual(["beta"]);
+    expect(screen.getByText("Starred in November 2026")).toBeTruthy();
+  });
+
+  it("filters before a year picked from the list, from its first day", async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Starred options" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Before…" }));
+    fireEvent.click(screen.getByRole("button", { name: "2026" }));
+    fireEvent.click(screen.getByRole("button", { name: /^2026\s*4$/ }));
+    expect(screen.getByText("Starred until Dec 31, 2025")).toBeTruthy();
+    expect(shown()).toEqual([]);
+  });
+
+  it("takes a day typed year first", async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Starred options" }));
+    fireEvent.click(await screen.findByRole("button", { name: "In…" }));
+    const typed = screen.getByRole("group", { name: "Type a day, year first" });
+    const [first] = within(typed).getAllByRole("spinbutton");
+    fireEvent.paste(first!, { clipboardData: { getData: () => dayOf(Date.parse(repos[1]!.starred)) } });
+    expect(shown()).toEqual(["beta"]);
   });
 
   it("filters a number range from typed ends", async () => {
