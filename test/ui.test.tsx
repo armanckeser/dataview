@@ -31,7 +31,7 @@ const repos: Repo[] = [
 ];
 const noun = { one: "repo", many: "repos" };
 
-function Page() {
+function Page({ sortApart = false }: { sortApart?: boolean }) {
   const [address, setAddress] = useState<Record<string, string>>({});
   const [active, setActive] = useState<string | null>(null);
   const saved = useSavedViews({ store: localViewStore("ui-views") });
@@ -39,7 +39,7 @@ function Page() {
   return (
     <DataViewProvider value={dv}>
       <ViewTabs saved={saved} active={active} onPick={(id) => { setActive(id); setAddress({}); }} />
-      <ViewMenu noun={noun} columns />
+      <ViewMenu noun={noun} columns={!sortApart} sortApart={sortApart} />
       <SearchField label="Search repos" />
       <FilterChips noun={noun} />
       {dv.result.rows.length === 0 ? <NoRows noun={noun} /> : (
@@ -107,6 +107,21 @@ describe("the UI parts", () => {
     expect(screen.getByText("Grouped by language")).toBeTruthy();
     await tick(/Show Stars/);
     expect(screen.queryByRole("columnheader", { name: /Stars/ })).toBeNull();
+  });
+
+  it("sorts from its own row in View with sortApart, leaving each field's menu to filter", async () => {
+    render(<Page sortApart />);
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    const menu = await screen.findByRole("dialog", { name: "View" });
+    expect(within(menu).queryByRole("button", { name: /^Name/ })).toBeNull();
+    fireEvent.click(within(menu).getByRole("button", { name: /^Sort by/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Sort by stars" })).getByRole("button", { name: /Lowest/ }));
+    expect(shown()).toEqual(["delta", "gamma", "beta", "alpha"]);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(within(menu).getByRole("button", { name: /^Sort by/ }).textContent).toMatch(/Stars, lowest/);
+    fireEvent.click(within(menu).getAllByRole("button", { name: "Language" }).find((button) => !button.closest("[role=group]"))!);
+    expect(await screen.findByRole("checkbox", { name: /Go/ })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Sort by language" })).toBeNull();
   });
 
   it("saves a changed view as a tab, opens it again, and resets", async () => {
