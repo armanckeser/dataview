@@ -155,6 +155,10 @@ A group can come in a fixed order (`group.order`), turned round when sorting tha
 
 `menuFor` swaps in a panel of the app's own for one field, in the column menu and in View. Stard shows "No health scores yet" there, with a button to score them, until any repo has a score.
 
+### Sorting apart from filters
+
+By default each field's menu in View holds its sorting, filters and grouping together. `<ViewMenu sortApart />` moves sorting to one "Sort by" row at the top, the way Letterboxd does, and leaves each field's menu for filtering and grouping. Column headers sort either way.
+
 ### Saved views
 
 `useSavedViews({ store, builtIn })` lists views and saves, renames and removes them. `localViewStore(key)` keeps them in the browser; a store with the same two methods can keep them on a server. Where they show is up to the page:
