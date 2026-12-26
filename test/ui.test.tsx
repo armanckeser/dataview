@@ -152,14 +152,31 @@ describe("the UI parts", () => {
     expect(screen.getByText(/Starred is past year/)).toBeTruthy();
   });
 
-  it("takes a day typed year first", async () => {
+  it("filters by a day once its year is whole", async () => {
     render(<Page />);
     fireEvent.click(screen.getByRole("button", { name: "Starred options" }));
-    fireEvent.click(await screen.findByRole("button", { name: "On…" }));
-    const typed = screen.getByRole("group", { name: "Type a day, year first" });
-    const [first] = within(typed).getAllByRole("spinbutton");
-    fireEvent.paste(first!, { clipboardData: { getData: () => dayOf(Date.parse(repos[1]!.starred)) } });
+    const on = await screen.findByLabelText<HTMLInputElement>("On");
+    // What a browser reports while someone types the year 2026 last.
+    const day = dayOf(Date.parse(repos[1]!.starred));
+    fireEvent.change(on, { target: { value: day.replace("2026", "0202") } });
+    expect(shown()).toHaveLength(4);
+    expect(on.value).toBe(day.replace("2026", "0202"));
+    fireEvent.change(on, { target: { value: day } });
     expect(shown()).toEqual(["beta"]);
+  });
+
+  it("keeps Before and After apart when only one day lies between them", async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Starred options" }));
+    const before = await screen.findByLabelText<HTMLInputElement>("Before");
+    const after = screen.getByLabelText<HTMLInputElement>("After");
+    const starred = Date.parse(repos[1]!.starred);
+    const [eve, morrow] = [dayOf(starred - 86_400_000), dayOf(starred + 86_400_000)];
+    fireEvent.change(after, { target: { value: eve } });
+    expect(shown()).toEqual(["alpha", "beta"]);
+    fireEvent.change(before, { target: { value: morrow } });
+    expect(shown()).toEqual(["beta"]);
+    expect([before.value, after.value]).toEqual([morrow, eve]);
   });
 
   it("filters a number range from typed ends", async () => {

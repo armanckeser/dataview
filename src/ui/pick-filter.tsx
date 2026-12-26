@@ -1,12 +1,10 @@
 import { useMemo, useState } from "react";
-import { CheckIcon, ChevronDown, ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import * as CalendarParts from "@ui-sdk/react/calendar";
-import { DateInput } from "@ui-sdk/react/date-input";
+import { CheckIcon, ChevronDown } from "lucide-react";
 import * as RadioParts from "@ui-sdk/react/radio";
 import * as SelectParts from "@ui-sdk/react/select";
-import { DEFAULT_DATE_PRESETS, type DateField, type Facet, type Filter, type OptionField, dayOf, formatDay, isActive } from "../core/index.js";
+import { DEFAULT_DATE_PRESETS, type DateField, type Facet, type Filter, type OptionField, isActive } from "../core/index.js";
 import { useDataViewContext } from "../react/index.js";
-import { BackTo, CheckRow, FOCUS, INPUT, POPUP, ROW, TextButton, cx, formatNumber } from "./controls.js";
+import { CheckRow, FOCUS, INPUT, POPUP, ROW, TextButton, cx, formatNumber } from "./controls.js";
 
 type Op = "is" | "not" | "empty" | "filled";
 const OPERATORS: { value: Op; label: string }[] = [
@@ -19,17 +17,38 @@ const SEARCH_FROM = 10;
 /** Topics run to thousands; past this many, the search box finds the rest. */
 const SHOWN = 100;
 
-/** A filter draft that keeps its picks while someone switches between Is and Is not. */
-type Draft = { op: Op; values: readonly string[] } | { op: "range"; min?: string; max?: string };
+const SIDES = [
+  { id: "on", label: "On" },
+  { id: "before", label: "Before" },
+  { id: "after", label: "After" },
+] as const;
+type Days = Partial<Record<(typeof SIDES)[number]["id"], string>>;
+
+const shift = (day: string, days: number) => {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+
+/** A date field reads "0002" and "0020" on the way to a typed "2024"; those are not days to filter by yet. */
+const typed = (day: string | undefined) => (day && day >= "1000" ? day : undefined);
+
+/** A filter draft that keeps its picks while someone switches between Is and Is not, and its days as they were typed. */
+type Draft = { op: Op; values: readonly string[] } | ({ op: "range" } & Days);
 
 const toDraft = (filter: Filter | undefined): Draft => {
   if (!filter) return { op: "is", values: [] };
-  if (filter.op === "range") return { op: "range", min: filter.min === undefined ? undefined : String(filter.min), max: filter.max === undefined ? undefined : String(filter.max) };
-  return { op: filter.op, values: "values" in filter ? filter.values : [] };
+  if (filter.op !== "range") return { op: filter.op, values: "values" in filter ? filter.values : [] };
+  const min = filter.min === undefined ? undefined : String(filter.min);
+  const max = filter.max === undefined ? undefined : String(filter.max);
+  return min && min === max ? { op: "range", on: min } : { op: "range", before: max && shift(max, 1), after: min && shift(min, -1) };
 };
 
 const toFilter = (draft: Draft): Filter | null => {
-  if (draft.op === "range") return { op: "range", min: draft.min, max: draft.max };
+  if (draft.op === "range") {
+    const [on, before, after] = [typed(draft.on), typed(draft.before), typed(draft.after)];
+    return on ? { op: "range", min: on, max: on } : { op: "range", min: after && shift(after, 1), max: before && shift(before, -1) };
+  }
   if (draft.op === "empty" || draft.op === "filled") return { op: draft.op };
   return draft.values.length ? { op: draft.op, values: draft.values } : null;
 };
@@ -111,62 +130,12 @@ function ValuePicks<Row>({ field, values, onChange }: { field: OptionField<Row>;
   );
 }
 
-const SIDES = [
-  { id: "on", label: "On" },
-  { id: "before", label: "Before" },
-  { id: "after", label: "After" },
-] as const;
-type Side = (typeof SIDES)[number]["id"];
-
-const shift = (day: string, days: number) => {
-  const date = new Date(`${day}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-};
-
-/** A range of days read back as On, Before and After, the way people pick them. */
-function sidesOf(draft: Draft): Partial<Record<Side, string>> {
-  if (draft.op !== "range") return {};
-  if (draft.min !== undefined && draft.min === draft.max) return { on: draft.min };
-  return {
-    ...(draft.max !== undefined ? { before: shift(draft.max, 1) } : {}),
-    ...(draft.min !== undefined ? { after: shift(draft.min, -1) } : {}),
-  };
-}
-
 function DatePicks<Row>({ field, draft, onChange }: { field: DateField<Row>; draft: Draft; onChange: (draft: Draft) => void }) {
   const dv = useDataViewContext<Row>();
-  const [picking, setPicking] = useState<Side | null>(null);
   const presets = field.presets ?? DEFAULT_DATE_PRESETS;
   const counts = useMemo(() => new Map(dv.facets(field.id).map((facet) => [facet.value, facet.count])), [dv, field.id]);
-  const sides = sidesOf(draft);
+  const days: Days = draft.op === "range" ? draft : {};
   const preset = draft.op === "is" && draft.values.length === 1 ? draft.values[0]! : null;
-
-  if (picking) {
-    const label = SIDES.find((side) => side.id === picking)!.label;
-    const pick = (day: string) => {
-      // Before and After work together as a span; On and the presets stand alone.
-      const next: Partial<Record<Side, string>> = { ...sides, on: undefined, [picking]: day };
-      onChange(picking === "on"
-        ? { op: "range", min: day, max: day }
-        : { op: "range", min: next.after && shift(next.after, 1), max: next.before && shift(next.before, -1) });
-      setPicking(null);
-    };
-    return (
-      <div className="space-y-2">
-        <BackTo onBack={() => setPicking(null)} title={label} />
-        <p className="text-xs text-muted-foreground">Type a day, year first, or pick below.</p>
-        <DateInput
-          aria-label="Type a day, year first"
-          locale="en-CA"
-          defaultValue={sides[picking]}
-          onValueChange={(day) => { if (day) pick(day); }}
-          className={cx(INPUT, "flex items-center gap-0.5 tabular-nums [&_input]:bg-transparent [&_input]:outline-none")}
-        />
-        <DayPicker value={sides[picking]} onPick={pick} />
-      </div>
-    );
-  }
 
   return (
     <div>
@@ -181,44 +150,23 @@ function DatePicks<Row>({ field, draft, onChange }: { field: DateField<Row>; dra
           </label>
         ))}
       </RadioParts.RadioGroup>
-      <div className="mt-2 border-t pt-2">
-        {SIDES.map((side) => {
-          const day = sides[side.id];
-          return (
-            <button key={side.id} type="button" onClick={() => setPicking(side.id)} className="flex min-h-8 w-full items-center justify-between rounded-md px-1 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11">
-              {day ? <span>{side.label} <span className="font-medium text-primary">{formatDay(day)}</span></span> : `${side.label}…`}
-              {!day && <Plus className="size-3.5 text-muted-foreground" />}
-            </button>
-          );
-        })}
+      <div className="mt-2 space-y-1 border-t pt-2">
+        {SIDES.map(({ id, label }) => (
+          <label key={id} className="flex items-center gap-2.5 px-1">
+            <span className="w-14 shrink-0">{label}</span>
+            <input
+              type="date"
+              max="9999-12-31"
+              value={days[id] ?? ""}
+              // Before and After work together as a span; On and the presets stand alone.
+              onChange={(event) => onChange({ op: "range", ...(id === "on" ? {} : { before: days.before, after: days.after }), [id]: event.target.value })}
+              // A date field holds a month, a day and a year to tab through. The popover counts it as one stop and would leave from the first.
+              onKeyDown={(event) => { if (event.key === "Tab" && !event.shiftKey) event.stopPropagation(); }}
+              className={INPUT}
+            />
+          </label>
+        ))}
       </div>
     </div>
-  );
-}
-
-const STEP = "flex size-8 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-disabled:opacity-30";
-
-function DayPicker({ value, onPick }: { value?: string; onPick: (day: string) => void }) {
-  return (
-    <CalendarParts.Calendar defaultValue={value} max={dayOf(Date.now())} weekdayFormat="narrow" onValueChange={(day) => { if (typeof day === "string") onPick(day); }}>
-      <div className="mb-1 flex items-center justify-between">
-        <CalendarParts.CalendarPrevious className={STEP}><ChevronLeft className="size-4" /></CalendarParts.CalendarPrevious>
-        <CalendarParts.CalendarHeading className="font-medium" />
-        <CalendarParts.CalendarNext className={STEP}><ChevronRight className="size-4" /></CalendarParts.CalendarNext>
-      </div>
-      <CalendarParts.CalendarGrid className="w-full table-fixed text-center [&_tr]:border-0!">
-        <CalendarParts.CalendarWeekdays>
-          {(index) => <CalendarParts.CalendarWeekday index={index} className="h-8 text-xs font-normal text-muted-foreground" />}
-        </CalendarParts.CalendarWeekdays>
-        <CalendarParts.CalendarWeeks>
-          {(cell) => (
-            <CalendarParts.CalendarDay
-              value={cell.date}
-              className="h-8 cursor-pointer rounded-md tabular-nums outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-disabled:pointer-events-none data-disabled:opacity-30 data-outside:text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground data-today:font-bold pointer-coarse:h-11"
-            />
-          )}
-        </CalendarParts.CalendarWeeks>
-      </CalendarParts.CalendarGrid>
-    </CalendarParts.Calendar>
   );
 }
