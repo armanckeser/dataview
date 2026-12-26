@@ -179,20 +179,6 @@ export function dayOf(moment: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/**
- * The first and last day of a span written the way days sort: "202" is the 2020s, "2024" a year,
- * "2024-03" a month and "2024-03-05" one day. A filter on a span is a range between them.
- */
-export function spanOf(key: string): { min: string; max: string } {
-  if (key.length === 3) return { min: `${key}0-01-01`, max: `${key}9-12-31` };
-  if (key.length === 4) return { min: `${key}-01-01`, max: `${key}-12-31` };
-  if (key.length === 7) {
-    const [year, month] = key.split("-").map(Number);
-    return { min: `${key}-01`, max: `${key}-${String(new Date(Date.UTC(year!, month!, 0)).getUTCDate())}` };
-  }
-  return { min: key, max: key };
-}
-
 export const noneValue = (field: Field<never>): string | null => (field.kind === "option" && field.none ? field.none.value ?? "none" : null);
 
 /** The values a filter or a menu compares: a row with none holds the field's "none" value, when it has one. */

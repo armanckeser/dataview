@@ -4,7 +4,7 @@ import * as CalendarParts from "@ui-sdk/react/calendar";
 import { DateInput } from "@ui-sdk/react/date-input";
 import * as RadioParts from "@ui-sdk/react/radio";
 import * as SelectParts from "@ui-sdk/react/select";
-import { DEFAULT_DATE_PRESETS, type DateField, type Facet, type Filter, type OptionField, dayOf, filterRows, formatDay, isActive, spanName, spanOf, valuesOf } from "../core/index.js";
+import { DEFAULT_DATE_PRESETS, type DateField, type Facet, type Filter, type OptionField, dayOf, formatDay, isActive } from "../core/index.js";
 import { useDataViewContext } from "../react/index.js";
 import { BackTo, CheckRow, FOCUS, INPUT, POPUP, ROW, TextButton, cx, formatNumber } from "./controls.js";
 
@@ -112,7 +112,7 @@ function ValuePicks<Row>({ field, values, onChange }: { field: OptionField<Row>;
 }
 
 const SIDES = [
-  { id: "on", label: "In" },
+  { id: "on", label: "On" },
   { id: "before", label: "Before" },
   { id: "after", label: "After" },
 ] as const;
@@ -124,14 +124,10 @@ const shift = (day: string, days: number) => {
   return date.toISOString().slice(0, 10);
 };
 
-type Span = { min: string; max: string };
-type Sides = { on?: Span; before?: string; after?: string };
-
-/** A range of days read back as In, Before and After, the way people pick them. */
-function sidesOf(draft: Draft): Sides {
+/** A range of days read back as On, Before and After, the way people pick them. */
+function sidesOf(draft: Draft): Partial<Record<Side, string>> {
   if (draft.op !== "range") return {};
-  const { min, max } = draft;
-  if (min !== undefined && max !== undefined && (min === max || spanName(min, max))) return { on: { min, max } };
+  if (draft.min !== undefined && draft.min === draft.max) return { on: draft.min };
   return {
     ...(draft.max !== undefined ? { before: shift(draft.max, 1) } : {}),
     ...(draft.min !== undefined ? { after: shift(draft.min, -1) } : {}),
@@ -141,7 +137,6 @@ function sidesOf(draft: Draft): Sides {
 function DatePicks<Row>({ field, draft, onChange }: { field: DateField<Row>; draft: Draft; onChange: (draft: Draft) => void }) {
   const dv = useDataViewContext<Row>();
   const [picking, setPicking] = useState<Side | null>(null);
-  const [calendar, setCalendar] = useState(false);
   const presets = field.presets ?? DEFAULT_DATE_PRESETS;
   const counts = useMemo(() => new Map(dv.facets(field.id).map((facet) => [facet.value, facet.count])), [dv, field.id]);
   const sides = sidesOf(draft);
@@ -149,30 +144,26 @@ function DatePicks<Row>({ field, draft, onChange }: { field: DateField<Row>; dra
 
   if (picking) {
     const label = SIDES.find((side) => side.id === picking)!.label;
-    // Before a span means before its first day, after it means after its last. In and the presets stand alone.
-    const pick = ({ min, max }: Span) => {
-      if (picking === "on") onChange({ op: "range", min, max });
-      else {
-        const next = { ...sides, [picking]: picking === "before" ? min : max };
-        onChange({ op: "range", min: next.after && shift(next.after, 1), max: next.before && shift(next.before, -1) });
-      }
+    const pick = (day: string) => {
+      // Before and After work together as a span; On and the presets stand alone.
+      const next: Partial<Record<Side, string>> = { ...sides, on: undefined, [picking]: day };
+      onChange(picking === "on"
+        ? { op: "range", min: day, max: day }
+        : { op: "range", min: next.after && shift(next.after, 1), max: next.before && shift(next.before, -1) });
       setPicking(null);
-      setCalendar(false);
     };
-    const day = picking === "on" ? sides.on?.min : sides[picking];
     return (
       <div className="space-y-2">
-        <BackTo onBack={() => { setPicking(null); setCalendar(false); }} title={label} />
+        <BackTo onBack={() => setPicking(null)} title={label} />
         <p className="text-xs text-muted-foreground">Type a day, year first, or pick below.</p>
         <DateInput
-          aria-label={`Type a day, year first`}
+          aria-label="Type a day, year first"
           locale="en-CA"
-          defaultValue={day}
-          onValueChange={(typed) => { if (typed) pick({ min: typed, max: typed }); }}
+          defaultValue={sides[picking]}
+          onValueChange={(day) => { if (day) pick(day); }}
           className={cx(INPUT, "flex items-center gap-0.5 tabular-nums [&_input]:bg-transparent [&_input]:outline-none")}
         />
-        {calendar ? <DayPicker value={day} onPick={(picked) => pick({ min: picked, max: picked })} /> : <SpanList field={field} onPick={pick} />}
-        <TextButton onClick={() => setCalendar(!calendar)}>{calendar ? "Years and months" : "Calendar"}</TextButton>
+        <DayPicker value={sides[picking]} onPick={pick} />
       </div>
     );
   }
@@ -192,74 +183,14 @@ function DatePicks<Row>({ field, draft, onChange }: { field: DateField<Row>; dra
       </RadioParts.RadioGroup>
       <div className="mt-2 border-t pt-2">
         {SIDES.map((side) => {
-          const on = side.id === "on" ? sides.on : undefined;
-          const day = side.id === "on" ? on && on.min === on.max ? on.min : undefined : sides[side.id];
-          const picked = on && !day ? spanName(on.min, on.max) : day && formatDay(day);
+          const day = sides[side.id];
           return (
             <button key={side.id} type="button" onClick={() => setPicking(side.id)} className="flex min-h-8 w-full items-center justify-between rounded-md px-1 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11">
-              {picked ? <span>{day && side.id === "on" ? "On" : side.label} <span className="font-medium text-primary">{picked}</span></span> : `${side.label}…`}
-              {!picked && <Plus className="size-3.5 text-muted-foreground" />}
+              {day ? <span>{side.label} <span className="font-medium text-primary">{formatDay(day)}</span></span> : `${side.label}…`}
+              {!day && <Plus className="size-3.5 text-muted-foreground" />}
             </button>
           );
         })}
-      </div>
-    </div>
-  );
-}
-
-/** Where each level of the list cuts a day: the decade, the year, the month, the day. */
-const CUTS = [3, 4, 7, 10];
-
-function spanLabel(key: string): string {
-  if (key.length === 3) return `${key}0s`;
-  if (key.length === 4) return key;
-  const date = new Date(`${key.length === 7 ? `${key}-01` : key}T00:00`);
-  return date.toLocaleDateString(undefined, key.length === 7 ? { month: "long" } : { weekday: "short", day: "numeric" });
-}
-
-/**
- * Decades, then years, then months, then days, newest first, each with how many rows it holds under the other filters.
- * A row picks its whole span; its arrow opens the next level. A level with one choice opens it at once.
- */
-function SpanList<Row>({ field, onPick }: { field: DateField<Row>; onPick: (span: Span) => void }) {
-  const dv = useDataViewContext<Row>();
-  const days = useMemo(() => filterRows(dv.view, dv.rows, dv.state, field.id).flatMap((row) => valuesOf(field, row)), [dv.view, dv.rows, dv.state, field]);
-  const countsUnder = (key: string) => {
-    const cut = CUTS[CUTS.indexOf(key.length) + 1]!;
-    const counts = new Map<string, number>();
-    for (const day of days) if (day.startsWith(key)) counts.set(day.slice(0, cut), (counts.get(day.slice(0, cut)) ?? 0) + 1);
-    return [...counts].sort(([a], [b]) => b.localeCompare(a));
-  };
-  const [path, setPath] = useState(() => {
-    let key = "";
-    for (let spans = countsUnder(key); spans.length === 1 && key.length < 7; spans = countsUnder(key)) key = spans[0]![0];
-    return key;
-  });
-  const spans = countsUnder(path);
-  const up = CUTS.filter((cut) => cut < path.length).at(-1);
-
-  return (
-    <div>
-      {path && (
-        <button type="button" onClick={() => setPath(up ? path.slice(0, up) : "")} className={cx("flex min-h-8 items-center gap-1 rounded-md px-1 font-medium hover:bg-muted/50 pointer-coarse:min-h-11", FOCUS)}>
-          <ChevronLeft className="size-3.5" /> {path.length === 7 ? `${spanLabel(path)} ${path.slice(0, 4)}` : spanLabel(path)}
-        </button>
-      )}
-      <div className="max-h-60 overflow-y-auto overscroll-contain">
-        {spans.map(([key, count]) => (
-          <div key={key} className="flex items-center">
-            <button type="button" onClick={() => onPick(spanOf(key))} className={cx(ROW, "flex-1 text-left", FOCUS)}>
-              <span className="flex-1">{spanLabel(key)}</span>
-              <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
-            </button>
-            {key.length < 10 && (
-              <button type="button" aria-label={`Open ${spanLabel(key)}`} onClick={() => setPath(key)} className={cx("flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted pointer-coarse:size-11", FOCUS)}>
-                <ChevronRight className="size-3.5" />
-              </button>
-            )}
-          </div>
-        ))}
-        {spans.length === 0 && <p className="px-1 py-2 text-muted-foreground">No dates under these filters.</p>}
       </div>
     </div>
   );
