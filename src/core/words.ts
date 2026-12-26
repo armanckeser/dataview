@@ -1,4 +1,4 @@
-import { DEFAULT_DATE_PRESETS, type Field, namer, spanOf } from "./fields.js";
+import { DEFAULT_DATE_PRESETS, type Field, namer } from "./fields.js";
 import { type Filter, type View, type ViewState, isActive } from "./view.js";
 
 // Filters in words, for chips and for what a screen reader hears: "Language is Go or Rust".
@@ -7,18 +7,6 @@ const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1
 
 export const formatDay = (day: string) =>
   new Date(`${day}T00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-
-const monthName = (month: string) => new Date(`${month}-01T00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
-
-/** The decade, year or month a range of days covers whole, like "the 2020s", "2024" or "March 2024"; null for any other range. */
-export function spanName(min: string, max: string): string | null {
-  for (const key of [min.slice(0, 3), min.slice(0, 4), min.slice(0, 7)]) {
-    const span = spanOf(key);
-    if (span.min !== min || span.max !== max) continue;
-    return key.length === 3 ? `the ${key}0s` : key.length === 4 ? key : monthName(key);
-  }
-  return null;
-}
 
 function formatEnd<Row>(field: Field<Row>, value: number | string): string {
   if (field.kind === "date") return formatDay(String(value));
@@ -35,8 +23,6 @@ export function describeFilter<Row>(field: Field<Row>, filter: Filter, rows: rea
     const date = field.kind === "date";
     if (min !== undefined && max !== undefined) {
       if (min === max) return `${date ? "on" : "is"} ${formatEnd(field, min)}`;
-      const span = date && spanName(String(min), String(max));
-      if (span) return `in ${span}`;
       return `${formatEnd(field, min)} to ${formatEnd(field, max)}`;
     }
     if (min !== undefined) return date ? `from ${formatEnd(field, min)}` : `${formatEnd(field, min)} and up`;

@@ -4,7 +4,7 @@ import { type Field, describeFilter, firstDirection, isActive, sortWords } from 
 import { useDataViewContext } from "../react/index.js";
 import { BackTo, CheckRow, Checkbox, Choice, FOCUS, type Noun, Panel, cx } from "./controls.js";
 
-// The slider, calendar and selects weigh more than the rest of a table, so they load when a menu first opens.
+// The slider and selects weigh more than the rest of a table, so they load when a menu first opens.
 // Not React.lazy: its first render suspends even once the code is here, and React holds a fallback on screen
 // for 300 ms, so a preloaded menu would still open empty. Loaded parts render at once.
 type Editors = { RangeFilter: typeof import("./range-filter.js").RangeFilter; PickFilter: typeof import("./pick-filter.js").PickFilter };
