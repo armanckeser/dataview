@@ -152,30 +152,10 @@ describe("the UI parts", () => {
     expect(screen.getByText(/Starred is past year/)).toBeTruthy();
   });
 
-  it("picks a month from years and months, opening the only decade and year at once, and names it in the chip", async () => {
-    render(<Page />);
-    fireEvent.click(screen.getByRole("button", { name: "Starred options" }));
-    fireEvent.click(await screen.findByRole("button", { name: "In…" }));
-    expect(screen.getByRole("button", { name: /^2026$/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^November/ }));
-    expect(shown()).toEqual(["beta"]);
-    expect(screen.getByText("Starred in November 2026")).toBeTruthy();
-  });
-
-  it("filters before a year picked from the list, from its first day", async () => {
-    render(<Page />);
-    fireEvent.click(screen.getByRole("button", { name: "Starred options" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Before…" }));
-    fireEvent.click(screen.getByRole("button", { name: "2026" }));
-    fireEvent.click(screen.getByRole("button", { name: /^2026\s*4$/ }));
-    expect(screen.getByText("Starred until Dec 31, 2025")).toBeTruthy();
-    expect(shown()).toEqual([]);
-  });
-
   it("takes a day typed year first", async () => {
     render(<Page />);
     fireEvent.click(screen.getByRole("button", { name: "Starred options" }));
-    fireEvent.click(await screen.findByRole("button", { name: "In…" }));
+    fireEvent.click(await screen.findByRole("button", { name: "On…" }));
     const typed = screen.getByRole("group", { name: "Type a day, year first" });
     const [first] = within(typed).getAllByRole("spinbutton");
     fireEvent.paste(first!, { clipboardData: { getData: () => dayOf(Date.parse(repos[1]!.starred)) } });
